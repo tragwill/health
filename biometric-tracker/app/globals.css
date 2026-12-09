@@ -1,8 +1,12 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --surface: #ffffff;
+  --surface-muted: #f1f5f9;
+  --border: #e2e8f0;
+  --text-muted: #64748b;
 }
 
 @theme inline {
@@ -14,13 +18,126 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: #09090b;
+    --foreground: #f4f4f5;
+    --surface: #18181b;
+    --surface-muted: #27272a;
+    --border: #27272a;
+    --text-muted: #a1a1aa;
   }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
+    sans-serif;
+}
+
+/* Responsive history table using CSS Container Queries */
+.history-table-wrapper {
+  container-type: inline-size;
+  overflow-x: auto;
+  max-inline-size: 100%;
+}
+
+.history-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  --label-2: "Sleep";
+  --label-3: "Readiness";
+  --label-4: "Deep / REM";
+  --label-5: "HRV";
+  --label-6: "Steps";
+}
+
+.history-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+}
+
+.history-table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  background: var(--surface);
+}
+
+@container (width < 640px) {
+  .history-table,
+  .history-table tbody,
+  .history-table tr,
+  .history-table th,
+  .history-table td {
+    display: block;
+  }
+
+  .history-table thead {
+    display: none;
+  }
+
+  .history-table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .history-table tbody tr {
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    background: var(--surface);
+    overflow: hidden;
+  }
+
+  .history-table tbody th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    background: var(--surface-muted);
+    padding: 0.625rem 1rem;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+  }
+
+  .history-table tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.5rem 1rem;
+    border-bottom: 1px solid var(--border);
+    text-align: right;
+  }
+
+  .history-table tbody td:last-child {
+    border-bottom: none;
+  }
+
+  .history-table tbody td::before {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    text-align: left;
+  }
+
+  .history-table tbody td:nth-child(2)::before {
+    content: var(--label-2);
+  }
+
+  .history-table tbody td:nth-child(3)::before {
+    content: var(--label-3);
+  }
+
+  .history-table tbody td:nth-child(4)::before {
+    content: var(--label-4);
+  }
+
+  .history-table tbody td:nth-child(5)::before {
+    content: var(--label-5);
+  }
+
+  .history-table tbody td:nth-child(6)::before {
+    content: var(--label-6);
+  }
 }
