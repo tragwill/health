@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { getAuthenticatedUser } from "@/lib/auth";
 import { OuraNotConnectedError } from "@/lib/ouraClient";
 import { syncOuraData } from "@/lib/ouraSync";
 
@@ -10,6 +11,14 @@ export interface SyncActionState {
 }
 
 export async function syncNowAction(): Promise<SyncActionState> {
+  const user = await getAuthenticatedUser();
+  if (!user) {
+    return {
+      status: "error",
+      message: "Unauthorized. Please sign in again.",
+    };
+  }
+
   try {
     const result = await syncOuraData();
     revalidatePath("/");

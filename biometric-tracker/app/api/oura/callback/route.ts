@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
+import { getAuthenticatedUser } from "@/lib/auth";
 import {
   OURA_STATE_COOKIE,
   exchangeOuraAuthorizationCode,
@@ -29,6 +30,13 @@ function redirectWithClearedState(request: NextRequest, query?: Record<string, s
 }
 
 export async function GET(request: NextRequest) {
+  const user = await getAuthenticatedUser();
+  if (!user) {
+    const response = NextResponse.redirect(new URL("/login", request.url));
+    response.cookies.delete(OURA_STATE_COOKIE);
+    return response;
+  }
+
   const searchParams = request.nextUrl.searchParams;
   const oauthError = searchParams.get("error");
 

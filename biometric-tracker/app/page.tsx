@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { signOutAction } from "@/app/login/actions";
 import { SyncButton } from "@/components/SyncButton";
+import { requireAuthenticatedUser } from "@/lib/auth";
 import type { DailyLogRow } from "@/lib/database.types";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
@@ -170,6 +172,7 @@ async function DashboardContent({
   searchParamsPromise: Promise<SearchParams>;
 }) {
   await connection();
+  const user = await requireAuthenticatedUser();
 
   const [params, { isConnected, logs, loadError }] = await Promise.all([
     searchParamsPromise,
@@ -234,6 +237,15 @@ async function DashboardContent({
             </a>
           )}
           <SyncButton disabled={!isConnected} />
+          <form action={signOutAction}>
+            <button
+              type="submit"
+              title={`Signed in as ${user.email}`}
+              className="inline-flex min-h-11 items-center justify-center rounded-full border border-zinc-200 bg-transparent px-4 py-2 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:border-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100 dark:focus-visible:outline-zinc-100"
+            >
+              Sign Out
+            </button>
+          </form>
         </div>
       </header>
 
