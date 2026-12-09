@@ -2,7 +2,16 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { createSupabaseAuthServerClient, isAllowedEmail } from "@/lib/auth";
+import {
+  createSupabaseAuthServerClient,
+  getAuthenticatedUser,
+  isAllowedEmail,
+} from "@/lib/auth";
+
+export interface PasswordSignInState {
+  status: "idle" | "error";
+  message: string | null;
+}
 
 export interface SendCodeState {
   status: "idle" | "sent" | "error";
@@ -12,6 +21,11 @@ export interface SendCodeState {
 
 export interface VerifyCodeState {
   status: "idle" | "error";
+  message: string | null;
+}
+
+export interface UpdatePasswordState {
+  status: "idle" | "success" | "error";
   message: string | null;
 }
 
@@ -25,6 +39,66 @@ async function getRequestOrigin(): Promise<string | undefined> {
       ? "http"
       : "https");
   return `${proto}://${host}`;
+}
+
+export async function signInWithPasswordAction(
+  _prevState: PasswordSignInState,
+  formData: FormData
+): Promise<PasswordSignInState> {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const password = String(formData.get("password") ?? "");
+
+  if (!email || !password) {
+    return {
+      status: "error",
+      message: "Enter both your email and password.",
+    };
+  }
+
+  if (!isAllowedEmail(email)) {
+    return {
+      status: "error",
+      message: "Access is restricted to authorized accounts only.",
+    };
+  }
+
+  let signedIn = false;
+  let errorMessage: string | null = null;
+
+  try {
+    const supabase = await createSupabaseAuthServerClient();
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+
+    if (error) {
+      errorMessage = error.message;
+    } else {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!user || !isAllowedEmail(user.email)) {
+        await supabase.auth.signOut().catch(() => {});
+        errorMessage = "Access is restricted to authorized accounts only.";
+      } else {
+        signedIn = true;
+      }
+    }
+  } catch (error) {
+    errorMessage =
+      error instanceof Error ? error.message : "Unable to sign in.";
+  }
+
+  if (signedIn) {
+    redirect("/");
+  }
+
+  return {
+    status: "error",
+    message: errorMessage ?? "Invalid email or password.",
+  };
 }
 
 export async function sendLoginCodeAction(
@@ -146,6 +220,59 @@ export async function verifyLoginCodeAction(
     status: "error",
     message: errorMessage ?? "Invalid or expired verification code.",
   };
+}
+
+export async function updatePasswordAction(
+  _prevState: UpdatePasswordState,
+  formData: FormData
+): Promise<UpdatePasswordState> {
+  const user = await getAuthenticatedUser();
+  if (!user) {
+    return {
+      status: "error",
+      message: "Unauthorized. Please sign in again.",
+    };
+  }
+
+  const password = String(formData.get("password") ?? "");
+  const confirmPassword = String(formData.get("confirmPassword") ?? "");
+
+  if (password.length < 8) {
+    return {
+      status: "error",
+      message: "Password must be at least 8 characters.",
+    };
+  }
+
+  if (password !== confirmPassword) {
+    return {
+      status: "error",
+      message: "Passwords do not match.",
+    };
+  }
+
+  try {
+    const supabase = await createSupabaseAuthServerClient();
+    const { error } = await supabase.auth.updateUser({ password });
+
+    if (error) {
+      return {
+        status: "error",
+        message: error.message,
+      };
+    }
+
+    return {
+      status: "success",
+      message: "Password saved. You can now sign in with password on any device.",
+    };
+  } catch (error) {
+    return {
+      status: "error",
+      message:
+        error instanceof Error ? error.message : "Unable to update password.",
+    };
+  }
 }
 
 export async function signOutAction(): Promise<void> {

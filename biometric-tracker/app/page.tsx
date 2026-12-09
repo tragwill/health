@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { signOutAction } from "@/app/login/actions";
+import { PasswordDialog } from "@/components/PasswordDialog";
 import { SyncButton } from "@/components/SyncButton";
 import { requireAuthenticatedUser } from "@/lib/auth";
 import type { DailyLogRow } from "@/lib/database.types";
@@ -237,6 +238,7 @@ async function DashboardContent({
             </a>
           )}
           <SyncButton disabled={!isConnected} />
+          <PasswordDialog email={user.email} />
           <form action={signOutAction}>
             <button
               type="submit"
